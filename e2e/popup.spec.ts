@@ -111,13 +111,17 @@ test('opens links pasted into the text box', async ({ page, popupUrl }) => {
   await page.getByRole('button', { name: 'Open 2 tabs' }).click();
   await expect(page.getByRole('status')).toHaveText('Opened 2 tabs');
   // Extension-opened tabs skip Playwright routing, so ask the browser what
-  // each tab was asked to load.
-  const urls = await page.evaluate(async () =>
-    (await chrome.tabs.query({})).map((tab) => tab.pendingUrl ?? tab.url),
-  );
-  expect(urls).toEqual(
-    expect.arrayContaining(['https://one.test/x', 'https://www.two.test/']),
-  );
+  // each tab was asked to load. A new tab can report an empty URL for a
+  // moment, so poll until both are set.
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await chrome.tabs.query({})).map((tab) => tab.pendingUrl ?? tab.url),
+      ),
+    )
+    .toEqual(
+      expect.arrayContaining(['https://one.test/x', 'https://www.two.test/']),
+    );
 });
 
 test('long lists scroll inside the text box, not the popup', async ({
@@ -154,12 +158,15 @@ test('opens links in a new window', async ({ page, popupUrl }) => {
   await page.getByRole('button', { name: 'Open 2 tabs' }).click();
   await expect(page.getByRole('status')).toHaveText('Opened 2 tabs');
 
-  const windows = await page.evaluate(async () =>
-    (await chrome.windows.getAll({ populate: true })).map((window) =>
-      window.tabs?.map((tab) => tab.pendingUrl ?? tab.url),
-    ),
-  );
-  expect(windows).toContainEqual(['https://one.test/', 'https://two.test/']);
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await chrome.windows.getAll({ populate: true })).map((window) =>
+          window.tabs?.map((tab) => tab.pendingUrl ?? tab.url),
+        ),
+      ),
+    )
+    .toContainEqual(['https://one.test/', 'https://two.test/']);
 });
 
 test('asks before opening more than 20 tabs', async ({ page, popupUrl }) => {
