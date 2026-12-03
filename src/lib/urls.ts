@@ -44,12 +44,24 @@ export function isCopyable(url: string | undefined): url is string {
 const TRACKING_PARAM =
   /^(utm_\w+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|yclid|twclid|igshid|mc_cid|mc_eid|_hsenc|_hsmi|mkt_tok|vero_id|oly_enc_id|oly_anon_id)$/i;
 
+function paramName(part: string): string {
+  const [raw = ''] = part.split('=');
+  const name = raw.replace(/\+/g, ' ');
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+}
+
+// Works on the raw query, not URLSearchParams, which would re-encode the
+// parameters it keeps (`?flag&q=a%20b` would become `?flag=&q=a+b`).
 export function removeTracking(url: string): string {
   const parsed = new URL(url);
-  const keys = [...parsed.searchParams.keys()];
-  if (!keys.some((key) => TRACKING_PARAM.test(key))) return url;
-  for (const key of keys)
-    if (TRACKING_PARAM.test(key)) parsed.searchParams.delete(key);
+  const parts = parsed.search.slice(1).split('&');
+  const kept = parts.filter((part) => !TRACKING_PARAM.test(paramName(part)));
+  if (kept.length === parts.length) return url;
+  parsed.search = kept.filter(Boolean).join('&');
   return parsed.href;
 }
 

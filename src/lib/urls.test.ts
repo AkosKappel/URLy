@@ -50,6 +50,15 @@ describe('removeTracking', () => {
     expect(removeTracking(url)).toBe(url);
   });
 
+  it('keeps the other parameters exactly as they were written', () => {
+    expect(
+      removeTracking('https://a.com/p?flag&q=a%20b&utm_source=x&tag=c+d'),
+    ).toBe('https://a.com/p?flag&q=a%20b&tag=c+d');
+    expect(removeTracking('https://a.com/p?utm%5Fsource=x&id=1')).toBe(
+      'https://a.com/p?id=1',
+    );
+  });
+
   it('removes the query string when only tracking was there', () => {
     expect(removeTracking('https://a.com/?gclid=1')).toBe('https://a.com/');
   });
