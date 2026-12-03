@@ -97,15 +97,20 @@ async function openClipboard(
 ) {
   try {
     if (!(await granted)) return flashBadge('!', '#b42318');
-    const urls = extractUrls(await readFromBackground());
-    if (urls.length === 0) return flashBadge('0', '#5a6573');
-    // There is nowhere to confirm here, so large lists go through the popup.
-    if (urls.length > CONFIRM_ABOVE) return flashBadge('20+', '#b54708');
-    await openLinks(urls, tab);
-    await flashBadge(String(urls.length), '#1f7a4d');
+    await openFound(await readFromBackground(), tab);
   } catch {
     await flashBadge('!', '#b42318');
   }
+}
+
+// Shortcuts and menus have nowhere to confirm, so large lists go through the
+// popup, which asks first.
+async function openFound(text: string, tab?: Browser.tabs.Tab) {
+  const urls = extractUrls(text);
+  if (urls.length === 0) return flashBadge('0', '#5a6573');
+  if (urls.length > CONFIRM_ABOVE) return flashBadge('20+', '#b54708');
+  await openLinks(urls, tab);
+  await flashBadge(String(urls.length), '#1f7a4d');
 }
 
 export default defineBackground(() => {
@@ -148,7 +153,9 @@ export default defineBackground(() => {
     if (id === 'open-clipboard')
       void openClipboard(requestClipboardRead(), tab);
     if (id === 'open-selection')
-      void openLinks(extractUrls(info.selectionText ?? ''), tab);
+      void openFound(info.selectionText ?? '', tab).catch(() =>
+        flashBadge('!', '#b42318'),
+      );
   });
 
   browser.commands.onCommand.addListener((command, tab) => {
