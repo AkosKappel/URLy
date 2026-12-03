@@ -57,7 +57,8 @@ function showDuplicates(note: HTMLElement, duplicates: number) {
   note.hidden = duplicates === 0;
 }
 
-let settings: Settings;
+// Holds only the reader's changes until the saved settings arrive below.
+let settings = {} as Settings;
 let tabs: Browser.tabs.Tab[] = [];
 let scope: Scope = 'window';
 let links: string[] = [];
@@ -226,7 +227,9 @@ document.addEventListener('paste', (event) => {
   updateLinks();
 });
 
-settings = await loadSettings();
+// A choice made while the saved settings load (a quick click on Open) wins
+// over them, so startup never switches the popup back under the reader.
+settings = { ...(await loadSettings()), ...settings };
 formatSelect.value = settings.format;
 templateInput.value = settings.template;
 allWindows.checked = settings.allWindows;

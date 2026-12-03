@@ -124,6 +124,28 @@ test('opens links pasted into the text box', async ({ page, popupUrl }) => {
     );
 });
 
+test('a quick switch to Open survives a slow start', async ({
+  page,
+  popupUrl,
+}) => {
+  // A busy browser answers the settings read late; the reader may already
+  // have switched to Open and pasted by then (this failed CI on 2026-12-02).
+  await page.addInitScript(() => {
+    const get = chrome.storage.local.get.bind(chrome.storage.local);
+    Object.assign(chrome.storage.local, {
+      get: (keys: string[]) =>
+        new Promise((resolve) => setTimeout(() => resolve(get(keys)), 1500)),
+    });
+  });
+  await page.goto(popupUrl, { waitUntil: 'commit' });
+  await page.getByRole('tab', { name: 'Open' }).click();
+  const box = page.getByRole('textbox', { name: 'Text with links' });
+  await box.fill('https://one.test/x');
+  await page.waitForTimeout(2000);
+  await expect(box).toBeVisible();
+  await expect(box).toHaveValue('https://one.test/x');
+});
+
 test('long lists scroll inside the text box, not the popup', async ({
   page,
   popupUrl,
