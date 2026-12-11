@@ -20,17 +20,21 @@ const COPY_AS_PREFIX = 'copy-as:';
 
 const OFFSCREEN_URL = '/offscreen.html';
 
+let creatingOffscreen: Promise<void> | undefined;
+
+// Real failures reach the callers, which show the error badge. Concurrent
+// calls share one creation, since a second document is refused.
 async function createOffscreen() {
-  try {
-    await browser.offscreen.createDocument({
+  if (await browser.offscreen.hasDocument()) return;
+  creatingOffscreen ??= browser.offscreen
+    .createDocument({
       url: OFFSCREEN_URL,
       reasons: [browser.offscreen.Reason.CLIPBOARD],
       justification:
         'Copy tab URLs and read links from the clipboard for shortcuts and menus',
-    });
-  } catch {
-    // Already open from an earlier clipboard access.
-  }
+    })
+    .finally(() => (creatingOffscreen = undefined));
+  await creatingOffscreen;
 }
 
 // Firefox background pages have a DOM and can use the clipboard directly.
