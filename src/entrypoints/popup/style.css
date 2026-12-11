@@ -117,6 +117,10 @@ textarea {
   margin-bottom: 10px;
 }
 
+.field[hidden] {
+  display: none;
+}
+
 .field label {
   color: var(--muted);
 }

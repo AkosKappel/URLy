@@ -10,6 +10,7 @@ import type { Browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import {
   buildClipboard,
+  groupLabel,
   loadSettings,
   queryTabs,
   saveSettings,
@@ -69,6 +70,12 @@ describe('queryTabs', () => {
     });
   });
 
+  it('uses only the chosen group, even with all windows on', async () => {
+    const query = mockQuery().mockResolvedValue([tab('https://a.com/')]);
+    expect((await queryTabs(true, 7)).scope).toBe('group');
+    expect(query).toHaveBeenCalledExactlyOnceWith({ groupId: 7 });
+  });
+
   it('uses the whole window when only the active tab is highlighted', async () => {
     const query = mockQuery()
       .mockResolvedValueOnce([tab('https://a.com/')])
@@ -77,6 +84,16 @@ describe('queryTabs', () => {
     expect(result.scope).toBe('window');
     expect(result.tabs).toHaveLength(2);
     expect(query).toHaveBeenLastCalledWith({ currentWindow: true });
+  });
+});
+
+describe('groupLabel', () => {
+  const group = (title?: string) =>
+    ({ id: 1, title, color: 'blue' }) as Browser.tabGroups.TabGroup;
+
+  it('uses the title, or the color for an unnamed group', () => {
+    expect(groupLabel(group('Work'))).toBe('Work');
+    expect(groupLabel(group(''))).toBe('Unnamed blue group');
   });
 });
 

@@ -17,6 +17,7 @@ export default defineConfig({
     action: { default_title: 'URLy' },
     permissions: [
       'tabs',
+      'tabGroups',
       'storage',
       'contextMenus',
       'clipboardWrite',

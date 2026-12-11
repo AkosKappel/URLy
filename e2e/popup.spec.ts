@@ -54,6 +54,31 @@ test('copies with a custom template', async ({ context, page, popupUrl }) => {
   );
 });
 
+test('copies only the chosen tab group', async ({
+  context,
+  page,
+  popupUrl,
+}) => {
+  await openSites(context, ['https://one.test/', 'https://two.test/']);
+  await page.goto(popupUrl);
+  await expect(page.getByLabel('Tab group')).toBeHidden();
+
+  await page.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: 'https://two.test/*' });
+    const groupId = await chrome.tabs.group({ tabIds: tab!.id! });
+    await chrome.tabGroups.update(groupId, { title: 'Reading' });
+  });
+  await page.reload();
+
+  await page.getByLabel('Tab group').selectOption({ label: 'Reading' });
+  await expect(page.locator('#copy-label')).toHaveText('tab in this group');
+  await page.getByRole('button', { name: 'Copy 1 URL' }).click();
+  expect(await readClipboard(page)).toBe('https://two.test/');
+
+  await page.getByLabel('Tab group').selectOption({ label: 'All tabs' });
+  await expect(page.locator('#copy-count')).toHaveText('2');
+});
+
 test('removes tracking parameters and merges the duplicates', async ({
   context,
   page,

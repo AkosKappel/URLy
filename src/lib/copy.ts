@@ -44,13 +44,25 @@ export async function saveSettings(changes: Partial<Settings>) {
   });
 }
 
-export type Scope = 'window' | 'selected' | 'all';
+export type Scope = 'window' | 'selected' | 'all' | 'group';
 
-// Highlighted tabs win when more than one is selected (Ctrl/Shift-click),
-// matching how the browser treats multi-tab actions.
+export const queryGroups = (allWindows: boolean) =>
+  browser.tabGroups.query(
+    allWindows ? {} : { windowId: browser.windows.WINDOW_ID_CURRENT },
+  );
+
+export const groupLabel = (group: Browser.tabGroups.TabGroup) =>
+  group.title || `Unnamed ${group.color} group`;
+
+// A chosen group wins. Otherwise highlighted tabs win when more than one is
+// selected (Ctrl/Shift-click), matching how the browser treats multi-tab
+// actions.
 export async function queryTabs(
   allWindows: boolean,
+  groupId?: number,
 ): Promise<{ tabs: Browser.tabs.Tab[]; scope: Scope }> {
+  if (groupId !== undefined)
+    return { tabs: await browser.tabs.query({ groupId }), scope: 'group' };
   if (allWindows)
     return {
       tabs: await browser.tabs.query({ windowType: 'normal' }),

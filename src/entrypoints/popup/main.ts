@@ -1,7 +1,9 @@
 import { browser, type Browser } from 'wxt/browser';
 import {
   buildClipboard,
+  groupLabel,
   loadSettings,
+  queryGroups,
   queryTabs,
   saveSettings,
   writeClipboard,
@@ -28,6 +30,8 @@ const panels = { copy: $('panel-copy'), open: $('panel-open') };
 const copyCount = $('copy-count');
 const copyLabel = $('copy-label');
 const copyNote = $('copy-note');
+const groupField = $('group-field');
+const groupSelect = $<HTMLSelectElement>('group');
 const formatSelect = $<HTMLSelectElement>('format');
 const templateField = $('template-field');
 const templateInput = $<HTMLInputElement>('template');
@@ -48,6 +52,7 @@ const SCOPE_LABELS: Record<Scope, string> = {
   window: 'in this window',
   selected: 'selected',
   all: 'in all windows',
+  group: 'in this group',
 };
 
 const plural = (n: number, word: string) => `${word}${n === 1 ? '' : 's'}`;
@@ -112,8 +117,25 @@ function renderCopy() {
   templateField.hidden = settings.format !== 'custom';
 }
 
+// Group IDs last only for a browser session, so the choice is not saved.
+async function loadGroups() {
+  const groups = await queryGroups(settings.allWindows);
+  const chosen = groupSelect.value;
+  groupSelect.replaceChildren(
+    new Option('All tabs', ''),
+    ...groups.map((group) => new Option(groupLabel(group), String(group.id))),
+  );
+  if (groups.some((group) => String(group.id) === chosen))
+    groupSelect.value = chosen;
+  groupField.hidden = groups.length === 0;
+}
+
 async function loadTabs() {
-  const result = await queryTabs(settings.allWindows);
+  await loadGroups();
+  const result = await queryTabs(
+    settings.allWindows,
+    groupSelect.value ? Number(groupSelect.value) : undefined,
+  );
   tabs = result.tabs;
   scope = result.scope;
   renderCopy();
@@ -182,6 +204,10 @@ for (const key of ['copy', 'open'] as const) {
   });
 }
 
+groupSelect.addEventListener('change', () => {
+  setStatus('');
+  void loadTabs();
+});
 formatSelect.addEventListener('change', () => {
   if (isCopyFormat(formatSelect.value)) update({ format: formatSelect.value });
   renderCopy();

@@ -20,7 +20,7 @@
 
 ## Features
 
-- **Copy**: copy the URLs of the tabs in the current window, all windows, or only the tabs you have selected. Internal pages (`chrome://`, `about:` and so on) and duplicates are skipped.
+- **Copy**: copy the URLs of the tabs in the current window, all windows, one tab group, or only the tabs you have selected. Internal pages (`chrome://`, `about:` and so on) and duplicates are skipped.
 - **Formats**: plain URLs, Markdown links, title and URL, HTML links (also copied as rich text), CSV, JSON, or a custom template using `{title}`, `{url}`, `{host}`, `{domain}`, `{path}`, `{index}`, `\t` and `\n`.
 - **Preview**: the popup shows the copied text before you copy.
 - **Remove tracking**: optionally strip `utm_*`, `fbclid`, `gclid` and similar parameters.
