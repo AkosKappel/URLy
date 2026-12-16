@@ -1,6 +1,6 @@
 {
   "name": "urly",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Copy open tab URLs and open pasted links in one click.",
