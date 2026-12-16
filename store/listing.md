@@ -16,7 +16,7 @@ Text and images for the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add
 >
 > Copy
 >
-> - Copy the URLs of every tab in the current window, all windows, or only the tabs you selected.
+> - Copy the URLs of every tab in the current window, all windows, one tab group, or only the tabs you selected.
 > - Formats: plain URLs, Markdown links, title and URL, HTML links (pastes as real links in Docs and email), CSV, JSON, or your own template with placeholders like {title}, {url}, {domain} and {index}.
 > - Remove tracking parameters such as utm_source and fbclid.
 > - See a live preview of the copied text before you copy.
@@ -59,14 +59,15 @@ Text and images for the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add
 
 **Permission justifications:**
 
-| Permission       | Justification                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `tabs`           | Reads the URLs and titles of open tabs so they can be copied, and opens new tabs for links the user provides.                 |
-| `storage`        | Saves the user's chosen format, template and options locally.                                                                 |
-| `contextMenus`   | Adds "Copy tab URLs" and "Open links from clipboard" to the toolbar icon menu and "Open links in selection" to the page menu. |
-| `clipboardWrite` | Writes the copied URLs to the clipboard when the user presses the copy shortcut.                                              |
-| `offscreen`      | Service workers cannot access the clipboard; an offscreen document writes the copied URLs for the shortcut.                   |
-| `clipboardRead`  | Optional, requested on first use. Reads the clipboard only when the user chooses "Open links from clipboard".                 |
+| Permission       | Justification                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `tabs`           | Reads the URLs and titles of open tabs so they can be copied, and opens new tabs for links the user provides.                   |
+| `tabGroups`      | Lists the open tab groups by name (or color when unnamed) so the user can copy the tabs of one group. Groups are never changed. |
+| `storage`        | Saves the user's chosen format, template and options locally.                                                                   |
+| `contextMenus`   | Adds "Copy tab URLs" and "Open links from clipboard" to the toolbar icon menu and "Open links in selection" to the page menu.   |
+| `clipboardWrite` | Writes the copied URLs to the clipboard when the user presses the copy shortcut.                                                |
+| `offscreen`      | Service workers cannot access the clipboard; an offscreen document writes the copied URLs for the shortcut.                     |
+| `clipboardRead`  | Optional, requested on first use. Reads the clipboard only when the user chooses "Open links from clipboard".                   |
 
 **Remote code:** No, all code is packaged with the extension.
 
