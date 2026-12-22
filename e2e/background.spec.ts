@@ -130,6 +130,10 @@ test('the selection menu follows the Remove tracking setting', async ({
   popupUrl,
 }) => {
   const worker = await startWorker(context, page, popupUrl);
+  // The popup saves its mode on start, which would overwrite an earlier change.
+  await expect
+    .poll(() => worker.evaluate(() => chrome.storage.local.get('settings')))
+    .toHaveProperty('settings.mode');
   await worker.evaluate(() =>
     chrome.storage.local.set({ settings: { openClean: true } }),
   );
