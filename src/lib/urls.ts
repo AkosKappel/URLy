@@ -90,6 +90,19 @@ const escapeHtml = (text: string) =>
 const csvField = (text: string) =>
   /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 
+// Spreadsheets run a cell that starts like this as a formula, and a page picks its own title. A
+// leading quote makes them read it as text.
+const spreadsheetSafe = (title: string) =>
+  /^[=+\-@]/.test(title) ? `'${title}` : title;
+
+// Tabs in a template mean columns, so a title at the start of a cell must be safe there too.
+function startsCell(template: string, offset: number): boolean {
+  return (
+    /\\t|\t/.test(template) &&
+    /(?:^|\\[tn]|\t)$/.test(template.slice(0, offset))
+  );
+}
+
 function fillTemplate(template: string, link: Link, index: number): string {
   const url = new URL(link.url);
   const values: Record<string, string> = {
@@ -104,7 +117,10 @@ function fillTemplate(template: string, link: Link, index: number): string {
   };
   return template.replace(
     /\{(?:title|url|host|domain|path|index)\}|\\[tn]/g,
-    (key) => values[key] ?? key,
+    (key, offset: number) =>
+      key === '{title}' && startsCell(template, offset)
+        ? spreadsheetSafe(link.title)
+        : (values[key] ?? key),
   );
 }
 
@@ -128,7 +144,8 @@ export function formatEntries(
       );
     case 'csv':
       return links.map(
-        ({ title, url }) => `${csvField(title)},${csvField(url)}`,
+        ({ title, url }) =>
+          `${csvField(spreadsheetSafe(title))},${csvField(url)}`,
       );
     case 'json':
       return links.map((link) => JSON.stringify(link));
