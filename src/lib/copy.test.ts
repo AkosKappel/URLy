@@ -48,6 +48,28 @@ describe('settings', () => {
     expect(await loadSettings()).toMatchObject({ format: 'csv', clean: true });
   });
 
+  it('keeps every change when saves overlap', async () => {
+    await Promise.all([
+      saveSettings({ clean: true }),
+      saveSettings({ allWindows: true }),
+      saveSettings({ newWindow: true }),
+    ]);
+    expect(await loadSettings()).toMatchObject({
+      clean: true,
+      allWindows: true,
+      newWindow: true,
+    });
+  });
+
+  it('still saves after a failed save', async () => {
+    vi.spyOn(fakeBrowser.storage.local, 'set').mockRejectedValueOnce(
+      new Error('disk full'),
+    );
+    await expect(saveSettings({ clean: true })).rejects.toThrow('disk full');
+    await saveSettings({ newWindow: true });
+    expect((await loadSettings()).newWindow).toBe(true);
+  });
+
   it('falls back when a stored format is no longer known', async () => {
     await fakeBrowser.storage.local.set({ settings: { format: 'xml' } });
     expect((await loadSettings()).format).toBe('plain');

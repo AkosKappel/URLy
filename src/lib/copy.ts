@@ -37,11 +37,17 @@ export async function loadSettings(): Promise<Settings> {
   return settings;
 }
 
-export async function saveSettings(changes: Partial<Settings>) {
-  await settingsItem.setValue({
-    ...(await settingsItem.getValue()),
-    ...changes,
-  });
+let lastSave: Promise<void> = Promise.resolve();
+
+// One save at a time: overlapping ones would read the same old settings and
+// overwrite each other's changes.
+export function saveSettings(changes: Partial<Settings>): Promise<void> {
+  const save = lastSave.then(async () =>
+    settingsItem.setValue({ ...(await settingsItem.getValue()), ...changes }),
+  );
+  // A failed save must not block the ones after it.
+  lastSave = save.catch(() => {});
+  return save;
 }
 
 export type Scope = 'window' | 'selected' | 'all' | 'group';
