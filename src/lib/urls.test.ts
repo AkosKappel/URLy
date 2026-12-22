@@ -205,6 +205,52 @@ describe('extractUrls', () => {
     ).toEqual(['https://a.com/']);
   });
 
+  it('splits links joined by a comma or pipe', () => {
+    expect(
+      extractUrls('https://a.com/x,https://b.com/y|www.c.com,http://d.com'),
+    ).toEqual([
+      'https://a.com/x',
+      'https://b.com/y',
+      'https://www.c.com/',
+      'http://d.com/',
+    ]);
+  });
+
+  it('keeps commas, pipes and nested links that belong to the URL', () => {
+    const urls = [
+      'https://a.com/1,2|3',
+      'https://web.archive.org/web/2020/https://b.com/x',
+    ];
+    expect(extractUrls(urls.join(' '))).toEqual(urls);
+  });
+
+  it('decodes characters escaped in HTML source', () => {
+    expect(
+      extractUrls('<a href="https://a.com/it&#39;s?x=1&amp;y=2&#38;z=3">'),
+    ).toEqual(["https://a.com/it's?x=1&y=2&z=3"]);
+  });
+
+  it.each(Object.keys(FORMATS) as CopyFormat[])(
+    'finds the links again in copied %s text',
+    (format) => {
+      const urls = ['https://a.com/?x=1&y=2', 'https://b.com/p,q?ids[]=1'];
+      const untitled = copyableLinks(urls.map((url) => ({ url })));
+      const titled = untitled.map(({ url }) => ({ url, title: 'Page' }));
+      for (const links of [untitled, titled])
+        expect(extractUrls(formatLinks(links, format))).toEqual(urls);
+    },
+  );
+
+  it.each([')', '.', ').'])('stays fast on long runs of "%s"', (run) => {
+    const start = performance.now();
+    extractUrls(`https://a.com/${run.repeat(50_000)}x`);
+    expect(extractUrls(`https://a.com/${run.repeat(50_000)}`)).toEqual([
+      'https://a.com/',
+    ]);
+    // Took over 30 s when trimming was quadratic.
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
   it('accepts localhost and rejects single-label hosts', () => {
     expect(extractUrls('http://localhost:3000/a http://intranet/')).toEqual([
       'http://localhost:3000/a',

@@ -159,34 +159,42 @@ export function formatLinks(
   }
 }
 
-const URL_CANDIDATE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
-const TRAILING_PUNCTUATION = /[.,;:!?*_~]+$/;
+// A comma, pipe or Markdown "](" directly before another link ends the current
+// one. A link inside a path (web.archive.org/web/https://...) stays whole.
+const URL_CANDIDATE =
+  /\b(?:https?:\/\/|www\.)(?:(?!(?:[,|]|\]\()(?:https?:\/\/|www\.))[^\s<>"'`])+/gi;
+const TRAILING_PUNCTUATION = '.,;:!?*_~';
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+
+// Copied HTML source escapes these two characters inside links.
+const decodeEntities = (text: string) =>
+  text.replace(/&(amp|#38|#39);/g, (_, name) => (name === '#39' ? "'" : '&'));
 
 // Strips sentence punctuation and closing brackets that are not part of the
 // URL itself, so "(see https://a.com/x_(y))." keeps the balanced "(y)".
+// Counts brackets once up front to stay linear on long runs of them.
 function trimCandidate(candidate: string): string {
-  let url = candidate;
-  for (;;) {
-    const trimmed = url.replace(TRAILING_PUNCTUATION, '');
-    const last = trimmed.at(-1) ?? '';
+  const counts: Record<string, number> = {};
+  for (const char of candidate) counts[char] = (counts[char] ?? 0) + 1;
+  let end = candidate.length;
+  for (; end > 0; end--) {
+    const last = candidate.charAt(end - 1);
+    if (TRAILING_PUNCTUATION.includes(last)) continue;
     const opener = CLOSERS[last];
-    if (
-      opener &&
-      trimmed.split(opener).length <= trimmed.split(last).length - 1
-    ) {
-      url = trimmed.slice(0, -1);
-      continue;
-    }
-    return trimmed;
+    const closers = counts[last] ?? 0;
+    if (!opener || (counts[opener] ?? 0) >= closers) break;
+    counts[last] = closers - 1;
   }
+  return candidate.slice(0, end);
 }
 
 // Every link in the text, in order, including repeats.
 export function findUrls(text: string): string[] {
   const urls: string[] = [];
-  for (const [match] of text.matchAll(URL_CANDIDATE)) {
-    const candidate = trimCandidate(match);
+  for (const { 0: match, index } of text.matchAll(URL_CANDIDATE)) {
+    // The label of a Markdown link; its target is the next match.
+    if (text.startsWith('](', index + match.length)) continue;
+    const candidate = trimCandidate(decodeEntities(match));
     const withScheme = /^www\./i.test(candidate)
       ? `https://${candidate}`
       : candidate;
