@@ -229,6 +229,31 @@ test('asks before opening more than 20 tabs', async ({ page, popupUrl }) => {
   await expect(page.getByRole('status')).toContainText('Click again');
 });
 
+test('a double-click opens the links once and never confirms', async ({
+  page,
+  popupUrl,
+}) => {
+  await page.goto(popupUrl);
+  await page.getByRole('tab', { name: 'Open' }).click();
+  const tabCount = () =>
+    page.evaluate(async () => (await chrome.tabs.query({})).length);
+  const sites = (count: number) =>
+    Array.from({ length: count }, (_, i) => `https://s${i}.test/`).join('\n');
+  const before = await tabCount();
+
+  await page.getByRole('textbox').fill(sites(21));
+  await page.getByRole('button', { name: 'Open 21 tabs' }).dblclick();
+  await expect(
+    page.getByRole('button', { name: 'Yes, open all 21 tabs' }),
+  ).toBeVisible();
+  expect(await tabCount()).toBe(before);
+
+  await page.getByRole('textbox').fill(sites(5));
+  await page.getByRole('button', { name: 'Open 5 tabs' }).dblclick();
+  await expect(page.getByRole('status')).toHaveText('Opened 5 tabs');
+  expect(await tabCount()).toBe(before + 5);
+});
+
 test('pasting in Copy mode switches to Open mode', async ({
   page,
   popupUrl,

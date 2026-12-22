@@ -163,19 +163,27 @@ function updateLinks() {
   delete openButton.dataset.confirm;
 }
 
+let opening = false;
+
 async function open() {
   const count = links.length;
-  if (count === 0) return;
+  if (count === 0 || opening) return;
   if (count > CONFIRM_ABOVE && !openButton.dataset.confirm) {
     openButton.dataset.confirm = 'true';
     openButton.textContent = `Yes, open all ${count} tabs`;
     setStatus('That is a lot of tabs. Click again to confirm.');
     return;
   }
-  if (settings.newWindow) await browser.windows.create({ url: links });
-  // Sequential so tabs keep the order the links were pasted in.
-  else
-    for (const url of links) await browser.tabs.create({ url, active: false });
+  opening = true;
+  try {
+    if (settings.newWindow) await browser.windows.create({ url: links });
+    // Sequential so tabs keep the order the links were pasted in.
+    else
+      for (const url of links)
+        await browser.tabs.create({ url, active: false });
+  } finally {
+    opening = false;
+  }
   paste.value = '';
   updateLinks();
   setStatus(`Opened ${count} ${plural(count, 'tab')}`);
@@ -229,7 +237,14 @@ clean.addEventListener('change', () => {
 });
 
 copyButton.addEventListener('click', copy);
-openButton.addEventListener('click', () => void open());
+// The second click of a double-click, or a held Enter key, must not count as
+// the confirmation for a long list.
+openButton.addEventListener('click', (event) => {
+  if (event.detail <= 1) void open();
+});
+openButton.addEventListener('keydown', (event) => {
+  if (event.repeat) event.preventDefault();
+});
 paste.addEventListener('input', () => {
   updateLinks();
   setStatus('');
@@ -237,7 +252,7 @@ paste.addEventListener('input', () => {
 paste.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
-    void open();
+    if (!event.repeat) void open();
   }
 });
 
