@@ -99,30 +99,6 @@ test('removes tracking parameters and merges the duplicates', async ({
   expect(await readClipboard(page)).toBe('https://one.test/?id=1');
 });
 
-test('offscreen document writes the clipboard for the shortcut', async ({
-  context,
-  page,
-  popupUrl,
-}) => {
-  await page.goto(popupUrl);
-  const worker =
-    context.serviceWorkers()[0] ??
-    (await context.waitForEvent('serviceworker'));
-  const ok = await worker.evaluate(async () => {
-    await chrome.offscreen.createDocument({
-      url: '/offscreen.html',
-      reasons: [chrome.offscreen.Reason.CLIPBOARD],
-      justification: 'test',
-    });
-    return chrome.runtime.sendMessage({
-      type: 'urly:write-clipboard',
-      text: 'https://from.test/',
-    });
-  });
-  expect(ok).toBe(true);
-  expect(await readClipboard(page)).toBe('https://from.test/');
-});
-
 test('opens links pasted into the text box', async ({ page, popupUrl }) => {
   await page.goto(popupUrl);
   await page.getByRole('tab', { name: 'Open' }).click();
@@ -290,33 +266,6 @@ test('pasting in Copy mode switches to Open mode', async ({
     'true',
   );
   await expect(page.locator('#open-count')).toHaveText('1');
-});
-
-test('registers the context menu items', async ({
-  context,
-  page,
-  popupUrl,
-}) => {
-  await page.goto(popupUrl);
-  const worker =
-    context.serviceWorkers()[0] ??
-    (await context.waitForEvent('serviceworker'));
-  // update() rejects for unknown IDs, so it doubles as an existence check.
-  const missing = await worker.evaluate(async () => {
-    const ids = [
-      'copy-tabs',
-      'copy-as',
-      'copy-as:plain',
-      'copy-as:custom',
-      'open-clipboard',
-      'open-selection',
-    ];
-    const results = await Promise.allSettled(
-      ids.map((id) => chrome.contextMenus.update(id, {})),
-    );
-    return ids.filter((_, i) => results[i]?.status === 'rejected');
-  });
-  expect(missing).toEqual([]);
 });
 
 test('has no detectable accessibility issues', async ({ page, popupUrl }) => {

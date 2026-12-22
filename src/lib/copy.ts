@@ -1,5 +1,6 @@
 import { browser, type Browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
+import { createQueue } from './queue';
 import {
   copyableLinks,
   DEFAULT_TEMPLATE,
@@ -39,18 +40,14 @@ export async function loadSettings(): Promise<Settings> {
   return settings;
 }
 
-let lastSave: Promise<void> = Promise.resolve();
+const queueSave = createQueue();
 
-// One save at a time: overlapping ones would read the same old settings and
-// overwrite each other's changes.
-export function saveSettings(changes: Partial<Settings>): Promise<void> {
-  const save = lastSave.then(async () =>
+// Overlapping saves would read the same old settings and overwrite each
+// other's changes.
+export const saveSettings = (changes: Partial<Settings>) =>
+  queueSave(async () =>
     settingsItem.setValue({ ...(await settingsItem.getValue()), ...changes }),
   );
-  // A failed save must not block the ones after it.
-  lastSave = save.catch(() => {});
-  return save;
-}
 
 export type Scope = 'window' | 'selected' | 'all' | 'group';
 

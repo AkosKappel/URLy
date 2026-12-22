@@ -8,6 +8,7 @@ import {
   writeClipboard,
   type ClipboardContent,
 } from '@/lib/copy';
+import { createQueue } from '@/lib/queue';
 import {
   CONFIRM_ABOVE,
   extractUrls,
@@ -20,39 +21,40 @@ const COPY_AS_PREFIX = 'copy-as:';
 
 const OFFSCREEN_URL = '/offscreen.html';
 
-let creatingOffscreen: Promise<void> | undefined;
+const queueOffscreen = createQueue();
 
-// Real failures reach the callers, which show the error badge. Concurrent
-// calls share one creation, since a second document is refused.
-async function createOffscreen() {
-  if (await browser.offscreen.hasDocument()) return;
-  creatingOffscreen ??= browser.offscreen
-    .createDocument({
-      url: OFFSCREEN_URL,
-      reasons: [browser.offscreen.Reason.CLIPBOARD],
-      justification:
-        'Copy tab URLs and read links from the clipboard for shortcuts and menus',
-    })
-    .finally(() => (creatingOffscreen = undefined));
-  await creatingOffscreen;
-}
+// The document lives only for one request, so it holds no memory in between.
+// Queued because the browser allows one document at a time and closing it must
+// not cut off another request. Failures reach the callers, which show the
+// error badge.
+const askOffscreen = <T>(
+  message: { type: string } & Partial<ClipboardContent>,
+) =>
+  queueOffscreen(async () => {
+    if (!(await browser.offscreen.hasDocument()))
+      await browser.offscreen.createDocument({
+        url: OFFSCREEN_URL,
+        reasons: [browser.offscreen.Reason.CLIPBOARD],
+        justification:
+          'Copy tab URLs and read links from the clipboard for shortcuts and menus',
+      });
+    try {
+      return await browser.runtime.sendMessage<unknown, T>(message);
+    } finally {
+      // The clipboard work is done by now, so a failed close is harmless.
+      await browser.offscreen.closeDocument().catch(() => {});
+    }
+  });
 
 // Firefox background pages have a DOM and can use the clipboard directly.
 async function writeFromBackground(content: ClipboardContent) {
   if (import.meta.env.FIREFOX) return writeClipboard(content);
-  await createOffscreen();
-  return browser.runtime.sendMessage<unknown, boolean>({
-    type: 'urly:write-clipboard',
-    ...content,
-  });
+  return askOffscreen<boolean>({ type: 'urly:write-clipboard', ...content });
 }
 
 async function readFromBackground() {
   if (import.meta.env.FIREFOX) return readClipboard();
-  await createOffscreen();
-  return browser.runtime.sendMessage<unknown, string>({
-    type: 'urly:read-clipboard',
-  });
+  return askOffscreen<string>({ type: 'urly:read-clipboard' });
 }
 
 // Optional, so installing URLy shows no clipboard warning. Must be called
@@ -61,11 +63,27 @@ async function readFromBackground() {
 const requestClipboardRead = () =>
   browser.permissions.request({ permissions: ['clipboardRead'] });
 
-async function flashBadge(text: string, color: string) {
-  await browser.action.setBadgeBackgroundColor({ color });
+const BADGE_COLORS = {
+  success: '#1f7a4d',
+  empty: '#5a6573',
+  tooMany: '#b54708',
+  error: '#b42318',
+};
+
+let badgeTimer: ReturnType<typeof setTimeout> | undefined;
+
+async function flashBadge(kind: keyof typeof BADGE_COLORS, text: string) {
+  clearTimeout(badgeTimer);
+  await browser.action.setBadgeBackgroundColor({ color: BADGE_COLORS[kind] });
   await browser.action.setBadgeText({ text });
-  setTimeout(() => void browser.action.setBadgeText({ text: '' }), 1500);
+  clearTimeout(badgeTimer);
+  badgeTimer = setTimeout(
+    () => void browser.action.setBadgeText({ text: '' }),
+    1500,
+  );
 }
+
+const flashError = () => flashBadge('error', '!');
 
 async function copyTabs(format?: CopyFormat) {
   try {
@@ -73,14 +91,11 @@ async function copyTabs(format?: CopyFormat) {
     const settings = format ? { ...saved, format } : saved;
     const { tabs } = await queryTabs(settings.allWindows);
     const content = buildClipboard(tabs, settings);
-    if (content.count === 0) return flashBadge('0', '#5a6573');
+    if (content.count === 0) return flashBadge('empty', '0');
     const ok = await writeFromBackground(content);
-    await flashBadge(
-      ok ? String(content.count) : '!',
-      ok ? '#1f7a4d' : '#b42318',
-    );
+    await (ok ? flashBadge('success', String(content.count)) : flashError());
   } catch {
-    await flashBadge('!', '#b42318');
+    await flashError();
   }
 }
 
@@ -100,10 +115,10 @@ async function openClipboard(
   tab?: Browser.tabs.Tab,
 ) {
   try {
-    if (!(await granted)) return flashBadge('!', '#b42318');
+    if (!(await granted)) return flashError();
     await openFound(await readFromBackground(), tab);
   } catch {
-    await flashBadge('!', '#b42318');
+    await flashError();
   }
 }
 
@@ -112,10 +127,10 @@ async function openClipboard(
 async function openFound(text: string, tab?: Browser.tabs.Tab) {
   const { openClean } = await loadSettings();
   const urls = extractUrls(text, { clean: openClean });
-  if (urls.length === 0) return flashBadge('0', '#5a6573');
-  if (urls.length > CONFIRM_ABOVE) return flashBadge('20+', '#b54708');
+  if (urls.length === 0) return flashBadge('empty', '0');
+  if (urls.length > CONFIRM_ABOVE) return flashBadge('tooMany', '20+');
   await openLinks(urls, tab);
-  await flashBadge(String(urls.length), '#1f7a4d');
+  await flashBadge('success', String(urls.length));
 }
 
 export default defineBackground(() => {
@@ -158,9 +173,7 @@ export default defineBackground(() => {
     if (id === 'open-clipboard')
       void openClipboard(requestClipboardRead(), tab);
     if (id === 'open-selection')
-      void openFound(info.selectionText ?? '', tab).catch(() =>
-        flashBadge('!', '#b42318'),
-      );
+      void openFound(info.selectionText ?? '', tab).catch(flashError);
   });
 
   browser.commands.onCommand.addListener((command, tab) => {
