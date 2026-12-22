@@ -59,6 +59,15 @@ describe('removeTracking', () => {
     );
   });
 
+  it.each(['gad_source', 'srsltid', 'ttclid', 'li_fat_id', 'igsh', '_gl'])(
+    'drops %s',
+    (name) => {
+      expect(removeTracking(`https://a.com/p?${name}=x&id=1`)).toBe(
+        'https://a.com/p?id=1',
+      );
+    },
+  );
+
   it('removes the query string when only tracking was there', () => {
     expect(removeTracking('https://a.com/?gclid=1')).toBe('https://a.com/');
   });
@@ -203,6 +212,12 @@ describe('extractUrls', () => {
     expect(
       extractUrls('https://a.com https://a.com/ example.com ftp://x.com www.'),
     ).toEqual(['https://a.com/']);
+  });
+
+  it('removes tracking when asked, merging the duplicates', () => {
+    const text = 'https://a.com/?id=1&utm_source=x https://a.com/?id=1';
+    expect(extractUrls(text)).toHaveLength(2);
+    expect(extractUrls(text, { clean: true })).toEqual(['https://a.com/?id=1']);
   });
 
   it('splits links joined by a comma or pipe', () => {

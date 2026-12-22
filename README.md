@@ -23,7 +23,7 @@
 - **Copy**: copy the URLs of the tabs in the current window, all windows, one tab group, or only the tabs you have selected. Internal pages (`chrome://`, `about:` and so on) and duplicates are skipped.
 - **Formats**: plain URLs, Markdown links, title and URL, HTML links (also copied as rich text), CSV, JSON, or a custom template using `{title}`, `{url}`, `{host}`, `{domain}`, `{path}`, `{index}`, `\t` and `\n`.
 - **Preview**: the popup shows the copied text before you copy.
-- **Remove tracking**: optionally strip `utm_*`, `fbclid`, `gclid` and similar parameters.
+- **Remove tracking**: optionally strip `utm_*`, `fbclid`, `gclid` and similar parameters, with separate switches for copying and opening.
 - **Open**: paste any text and URLy finds the links in it and opens them as background tabs, or in a new window. It asks before opening more than 20.
 - **Open from clipboard**: press `Alt+Shift+O`, or right-click the toolbar icon, to open the links on the clipboard next to the current tab. The first use asks for clipboard access. More than 20 links shows `20+` on the icon and opens nothing; paste them into the popup instead.
 - **Context menus**: right-click the toolbar icon to copy tab URLs (with your saved format or any other) or open the links on the clipboard, or right-click selected text to open the links in it.

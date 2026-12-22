@@ -39,6 +39,7 @@ describe('settings', () => {
       allWindows: false,
       clean: false,
       newWindow: false,
+      openClean: false,
     });
   });
 

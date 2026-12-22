@@ -38,6 +38,7 @@ const templateInput = $<HTMLInputElement>('template');
 const allWindows = $<HTMLInputElement>('all-windows');
 const clean = $<HTMLInputElement>('clean');
 const newWindow = $<HTMLInputElement>('new-window');
+const openClean = $<HTMLInputElement>('open-clean');
 const copyButton = $<HTMLButtonElement>('copy');
 const openCount = $('open-count');
 const openLabel = $('open-label');
@@ -151,7 +152,7 @@ function copy() {
 }
 
 function updateLinks() {
-  const found = findUrls(paste.value);
+  const found = findUrls(paste.value, { clean: settings.openClean });
   links = [...new Set(found)];
   const count = links.length;
   showDuplicates(openNote, found.length - count);
@@ -231,9 +232,13 @@ allWindows.addEventListener('change', () => {
 newWindow.addEventListener('change', () =>
   update({ newWindow: newWindow.checked }),
 );
+openClean.addEventListener('change', () => {
+  update({ openClean: openClean.checked });
+  updateLinks();
+});
 clean.addEventListener('change', () => {
   update({ clean: clean.checked });
-  void loadTabs();
+  renderCopy();
 });
 
 copyButton.addEventListener('click', copy);
@@ -276,6 +281,9 @@ templateInput.value = settings.template;
 allWindows.checked = settings.allWindows;
 clean.checked = settings.clean;
 newWindow.checked = settings.newWindow;
+openClean.checked = settings.openClean;
+// Text pasted before the settings arrived was read without them.
+updateLinks();
 await loadTabs();
 setMode(settings.mode);
 void showShortcut();

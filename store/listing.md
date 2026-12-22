@@ -28,6 +28,7 @@ Text and images for the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add
 > - Paste any text: notes, chat messages, emails. URLy finds every link and opens them as background tabs in order, or in a new window.
 > - Select text on a page, right-click and choose "Open links in selection".
 > - Press Alt+Shift+O, or right-click the toolbar icon, to open the links on your clipboard.
+> - Remove tracking parameters from the links before they open.
 > - URLy asks before opening more than 20 tabs.
 >
 > Private by design: no data collection, no network requests, clipboard read only when you ask. Open source under the MIT license.

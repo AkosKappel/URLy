@@ -133,7 +133,7 @@ try {
         await popup
           .getByRole('textbox', { name: 'Template' })
           .fill('- [{title}]({url})');
-        await popup.getByLabel('Remove tracking').check();
+        await popup.getByRole('checkbox', { name: 'Remove tracking' }).check();
       },
     },
   ];

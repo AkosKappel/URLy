@@ -42,7 +42,7 @@ export function isCopyable(url: string | undefined): url is string {
 
 // Click and campaign identifiers that ad and email platforms append to links.
 const TRACKING_PARAM =
-  /^(utm_\w+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|yclid|twclid|igshid|mc_cid|mc_eid|_hsenc|_hsmi|mkt_tok|vero_id|oly_enc_id|oly_anon_id)$/i;
+  /^(utm_\w+|fbclid|gclid|dclid|gbraid|wbraid|gad_source|gad_campaignid|srsltid|_gl|msclkid|yclid|twclid|ttclid|li_fat_id|igshid|igsh|mc_cid|mc_eid|_hsenc|_hsmi|mkt_tok|vero_id|oly_enc_id|oly_anon_id)$/i;
 
 function paramName(part: string): string {
   const [raw = ''] = part.split('=');
@@ -189,7 +189,7 @@ function trimCandidate(candidate: string): string {
 }
 
 // Every link in the text, in order, including repeats.
-export function findUrls(text: string): string[] {
+export function findUrls(text: string, { clean = false } = {}): string[] {
   const urls: string[] = [];
   for (const { 0: match, index } of text.matchAll(URL_CANDIDATE)) {
     // The label of a Markdown link; its target is the next match.
@@ -201,7 +201,7 @@ export function findUrls(text: string): string[] {
     try {
       const url = new URL(withScheme);
       if (url.hostname.includes('.') || url.hostname === 'localhost')
-        urls.push(url.href);
+        urls.push(clean ? removeTracking(url.href) : url.href);
     } catch {
       // Not a parseable URL; skip it.
     }
@@ -209,6 +209,6 @@ export function findUrls(text: string): string[] {
   return urls;
 }
 
-export function extractUrls(text: string): string[] {
-  return [...new Set(findUrls(text))];
+export function extractUrls(text: string, options?: { clean?: boolean }) {
+  return [...new Set(findUrls(text, options))];
 }

@@ -15,6 +15,7 @@ export interface Settings {
   template: string;
   clean: boolean;
   newWindow: boolean;
+  openClean: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -24,6 +25,7 @@ const DEFAULTS: Settings = {
   template: DEFAULT_TEMPLATE,
   clean: false,
   newWindow: false,
+  openClean: false,
 };
 
 const settingsItem = storage.defineItem<Partial<Settings>>('local:settings', {

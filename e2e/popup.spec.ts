@@ -92,7 +92,7 @@ test('removes tracking parameters and merges the duplicates', async ({
   await expect(page.locator('#copy-count')).toHaveText('2');
 
   await expect(page.locator('#copy-note')).toBeHidden();
-  await page.getByLabel('Remove tracking').check();
+  await page.getByRole('checkbox', { name: 'Remove tracking' }).check();
   await expect(page.locator('#copy-count')).toHaveText('1');
   await expect(page.locator('#copy-note')).toHaveText('1 duplicate skipped');
   await page.getByRole('button', { name: 'Copy 1 URL' }).click();
@@ -147,6 +147,29 @@ test('opens links pasted into the text box', async ({ page, popupUrl }) => {
     .toEqual(
       expect.arrayContaining(['https://one.test/x', 'https://www.two.test/']),
     );
+});
+
+test('removes tracking from links before opening them', async ({
+  page,
+  popupUrl,
+}) => {
+  await page.goto(popupUrl);
+  await page.getByRole('tab', { name: 'Open' }).click();
+  await page
+    .getByRole('textbox', { name: 'Text with links' })
+    .fill('https://one.test/?id=1&utm_source=x https://one.test/?id=1');
+  await expect(page.locator('#open-count')).toHaveText('2');
+
+  await page.getByRole('checkbox', { name: 'Remove tracking' }).check();
+  await expect(page.locator('#open-count')).toHaveText('1');
+  await page.getByRole('button', { name: 'Open 1 tab' }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await chrome.tabs.query({})).map((tab) => tab.pendingUrl ?? tab.url),
+      ),
+    )
+    .toContain('https://one.test/?id=1');
 });
 
 test('a quick switch to Open survives a slow start', async ({

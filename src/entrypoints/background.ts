@@ -110,7 +110,8 @@ async function openClipboard(
 // Shortcuts and menus have nowhere to confirm, so large lists go through the
 // popup, which asks first.
 async function openFound(text: string, tab?: Browser.tabs.Tab) {
-  const urls = extractUrls(text);
+  const { openClean } = await loadSettings();
+  const urls = extractUrls(text, { clean: openClean });
   if (urls.length === 0) return flashBadge('0', '#5a6573');
   if (urls.length > CONFIRM_ABOVE) return flashBadge('20+', '#b54708');
   await openLinks(urls, tab);
