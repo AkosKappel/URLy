@@ -48,6 +48,7 @@ export default defineConfig({
             },
           },
         }
-      : {}),
+      : // offscreen.hasDocument(), used for the clipboard shortcuts
+        { minimum_chrome_version: '116' }),
   }),
 });

@@ -215,6 +215,25 @@ test('opens links in a new window', async ({ page, popupUrl }) => {
     .toContainEqual(['https://one.test/', 'https://two.test/']);
 });
 
+test('says when the links could not be opened and keeps the text', async ({
+  page,
+  popupUrl,
+}) => {
+  await page.goto(popupUrl);
+  await page.evaluate(() => {
+    chrome.windows.create = () => Promise.reject(new Error('refused'));
+  });
+  await page.getByRole('tab', { name: 'Open' }).click();
+  await page.getByLabel('In a new window').check();
+  const box = page.getByRole('textbox', { name: 'Text with links' });
+  await box.fill('https://one.test/');
+  await page.getByRole('button', { name: 'Open 1 tab' }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    'Could not open the links. Try again.',
+  );
+  await expect(box).toHaveValue('https://one.test/');
+});
+
 test('asks before opening more than 20 tabs', async ({ page, popupUrl }) => {
   await page.goto(popupUrl);
   await page.getByRole('tab', { name: 'Open' }).click();

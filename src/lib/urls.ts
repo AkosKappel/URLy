@@ -178,10 +178,19 @@ export function formatLinks(
 
 // A comma, pipe or Markdown "](" directly before another link ends the current
 // one. A link inside a path (web.archive.org/web/https://...) stays whole.
+// Escaped brackets and quotes from HTML source, and typographic quotes
+// and East Asian punctuation, which often follow a link without a
+// space, end it too.
+// Browsers percent-encode those in the addresses they copy.
 const URL_CANDIDATE =
-  /\b(?:https?:\/\/|www\.)(?:(?!(?:[,|]|\]\()(?:https?:\/\/|www\.))[^\s<>"'`])+/gi;
-const TRAILING_PUNCTUATION = '.,;:!?*_~';
-const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+  /\b(?:https?:\/\/|www\.)(?:(?!(?:[,|]|\]\()(?:https?:\/\/|www\.)|&(?:lt|gt|quot);)[^\s<>"'`“”„«»‹›「」『』【】《》、。，])+/gi;
+const TRAILING_PUNCTUATION = '.,;:!?*_~|…‘’！？；：';
+const CLOSERS: Record<string, string> = {
+  ')': '(',
+  ']': '[',
+  '}': '{',
+  '）': '（',
+};
 
 // Copied HTML source escapes these two characters inside links.
 const decodeEntities = (text: string) =>

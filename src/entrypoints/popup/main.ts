@@ -182,6 +182,9 @@ async function open() {
     else
       for (const url of links)
         await browser.tabs.create({ url, active: false });
+  } catch {
+    setStatus('Could not open the links. Try again.');
+    return;
   } finally {
     opening = false;
   }

@@ -269,6 +269,25 @@ describe('extractUrls', () => {
     ).toEqual(["https://a.com/it's?x=1&y=2&z=3"]);
   });
 
+  it.each([
+    'He said “https://a.com/x”',
+    'Pozri „https://a.com/x“ a',
+    'Voir «https://a.com/x»',
+    'It’s ‘https://a.com/x’…',
+    '詳細はhttps://a.com/x。次の「https://a.com/x」です',
+    '（https://a.com/x）！',
+    '| Site | https://a.com/x|',
+    '&lt;a href=&quot;https://a.com/x&quot;&gt;Site&lt;/a&gt;',
+  ])('leaves out the punctuation around a link: %s', (text) => {
+    expect(extractUrls(text)).toEqual(['https://a.com/x']);
+  });
+
+  it('keeps letters of other scripts in a link', () => {
+    expect(extractUrls('https://ja.wikipedia.org/wiki/東京_(曖昧さ)')).toEqual([
+      new URL('https://ja.wikipedia.org/wiki/東京_(曖昧さ)').href,
+    ]);
+  });
+
   it.each(Object.keys(FORMATS) as CopyFormat[])(
     'finds the links again in copied %s text',
     (format) => {
