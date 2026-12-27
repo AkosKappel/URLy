@@ -1,0 +1,4 @@
+# linkedom (through wxt) still needs htmlparser2 10, which asks for a vulnerable
+# domutils 3. Remove once linkedom uses htmlparser2 12 or later.
+overrides:
+  'htmlparser2@10>domutils': ^4.1.0
