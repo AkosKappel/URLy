@@ -176,13 +176,26 @@ async function open() {
     return;
   }
   opening = true;
+  const remaining = [...links];
   try {
-    if (settings.newWindow) await browser.windows.create({ url: links });
+    if (settings.newWindow) {
+      // Without this, links from a private window open in a normal one.
+      const { incognito } = await browser.windows.getCurrent();
+      await browser.windows.create({ url: links, incognito });
+    }
     // Sequential so tabs keep the order the links were pasted in.
     else
-      for (const url of links)
+      for (const url of links) {
         await browser.tabs.create({ url, active: false });
+        remaining.shift();
+      }
   } catch {
+    // Keeps only the links that are not open yet, so trying again opens no
+    // duplicates.
+    if (remaining.length < count) {
+      paste.value = remaining.join('\n');
+      updateLinks();
+    }
     setStatus('Could not open the links. Try again.');
     return;
   } finally {

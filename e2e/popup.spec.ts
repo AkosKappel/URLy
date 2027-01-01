@@ -234,6 +234,72 @@ test('says when the links could not be opened and keeps the text', async ({
   await expect(box).toHaveValue('https://one.test/');
 });
 
+test('trying again after a failure skips the links already open', async ({
+  page,
+  popupUrl,
+}) => {
+  await page.goto(popupUrl);
+  await page.evaluate(() => {
+    const create = chrome.tabs.create.bind(chrome.tabs);
+    let calls = 0;
+    chrome.tabs.create = ((options: Parameters<typeof create>[0]) =>
+      ++calls === 2
+        ? Promise.reject(new Error('refused'))
+        : create(options)) as typeof chrome.tabs.create;
+  });
+  await page.getByRole('tab', { name: 'Open' }).click();
+  const box = page.getByRole('textbox', { name: 'Text with links' });
+  await box.fill(
+    'See https://one.test/, https://two.test/ https://three.test/',
+  );
+  await page.getByRole('button', { name: 'Open 3 tabs' }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    'Could not open the links. Try again.',
+  );
+  await expect(box).toHaveValue('https://two.test/\nhttps://three.test/');
+
+  await page.getByRole('button', { name: 'Open 2 tabs' }).click();
+  await expect(page.getByRole('status')).toHaveText('Opened 2 tabs');
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await chrome.tabs.query({}))
+          .map((tab) => tab.pendingUrl || tab.url)
+          .filter((url) => url?.startsWith('https:')),
+      ),
+    )
+    .toEqual(['https://one.test/', 'https://two.test/', 'https://three.test/']);
+});
+
+// The test browser cannot allow an extension in private windows, so the
+// window the popup belongs to is stubbed.
+test('a new window for links from a private window is private too', async ({
+  page,
+  popupUrl,
+}) => {
+  await page.goto(popupUrl);
+  await page.evaluate(() => {
+    const getCurrent = chrome.windows.getCurrent.bind(chrome.windows);
+    chrome.windows.getCurrent = (async () => ({
+      ...(await getCurrent()),
+      incognito: true,
+    })) as typeof chrome.windows.getCurrent;
+    chrome.windows.create = ((options: object) => {
+      document.title = JSON.stringify(options);
+      return Promise.resolve();
+    }) as unknown as typeof chrome.windows.create;
+  });
+  await page.getByRole('tab', { name: 'Open' }).click();
+  await page.getByLabel('In a new window').check();
+  await page
+    .getByRole('textbox', { name: 'Text with links' })
+    .fill('https://one.test/');
+  await page.getByRole('button', { name: 'Open 1 tab' }).click();
+  await expect(page).toHaveTitle(
+    JSON.stringify({ url: ['https://one.test/'], incognito: true }),
+  );
+});
+
 test('asks before opening more than 20 tabs', async ({ page, popupUrl }) => {
   await page.goto(popupUrl);
   await page.getByRole('tab', { name: 'Open' }).click();
