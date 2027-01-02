@@ -69,4 +69,6 @@ jobs:
         with:
           name: urly-${{ matrix.browser }}
           retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
           path: .output/*.zip
